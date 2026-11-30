@@ -340,6 +340,11 @@ Built in 5 slices. Do ONE slice at a time, then stop and wait for the user to sa
 - Camera: full screen, never scrolls (`src/features/camera/CameraChrome.tsx`):
   top bar (Volver + lens status), preview fills the middle, shutter + "Cámara del
   teléfono" at the bottom, white flash + haptic tick on capture (expo-haptics).
+  Instant shutter (2026-11-30): the in-app camera uses `usePhotoOutput` with
+  `targetResolution: QHD_4_3` (2592 px long edge) and `qualityPrioritization: 'speed'`
+  when the device supports it ('balanced' otherwise). Before, 'quality' + the full
+  sensor (108 MP on the Redmi) made each photo take seconds; the photo is shrunk to
+  ≤ 2000 px right after anyway, so nothing visible is lost.
   Silent: `enableShutterSound: false` on every Android capture (user request
   2026-11-22). VisionCamera ORs it with `CameraInfo.mustPlayShutterSound()`, which
   Xiaomi/MIUI reports as true, so the click still played even in silent mode:

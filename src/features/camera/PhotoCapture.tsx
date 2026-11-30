@@ -7,7 +7,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { Camera, useCameraDevices, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
+import { Camera, CommonResolutions, useCameraDevices, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { pickNativeLens } from '@/lib/lens/nativeLens';
@@ -37,7 +37,12 @@ export function PhotoCapture({ onPhoto, onBack, spaceId, busy, notice }: Props) 
   const permission = useCameraPermission();
   const devices = useCameraDevices();
   const pick = useMemo(() => pickNativeLens(devices), [devices]);
-  const photoOutput = usePhotoOutput({ qualityPrioritization: 'quality' });
+  // Fast capture: 'quality' makes Android merge several frames (seconds on some phones),
+  // and the full sensor (up to 108 MP) is shrunk to 2000 px right after anyway.
+  const photoOutput = usePhotoOutput({
+    targetResolution: CommonResolutions.QHD_4_3,
+    qualityPrioritization: pick?.device.supportsSpeedQualityPrioritization ? 'speed' : 'balanced',
+  });
   const chrome = useRef<CameraChromeHandle>(null);
   const [systemOpen, setSystemOpen] = useState(false);
   const [taking, setTaking] = useState(false);
