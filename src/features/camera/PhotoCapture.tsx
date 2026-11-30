@@ -7,7 +7,14 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { Camera, CommonResolutions, useCameraDevices, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
+import {
+  Camera,
+  type CameraRef,
+  CommonResolutions,
+  useCameraDevices,
+  useCameraPermission,
+  usePhotoOutput,
+} from 'react-native-vision-camera';
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { pickNativeLens } from '@/lib/lens/nativeLens';
@@ -44,15 +51,35 @@ export function PhotoCapture({ onPhoto, onBack, spaceId, busy, notice }: Props) 
     qualityPrioritization: pick?.device.supportsSpeedQualityPrioritization ? 'speed' : 'balanced',
   });
   const chrome = useRef<CameraChromeHandle>(null);
+  const camera = useRef<CameraRef>(null);
   const [systemOpen, setSystemOpen] = useState(false);
   const [taking, setTaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  /** The preview frame saved as a JPEG, or null when the preview can't give one (then a real capture is used). */
+  const snapshot = async (): Promise<CapturedPhoto | null> => {
+    try {
+      const image = await camera.current?.takeSnapshot();
+      if (!image) return null;
+      const path = await image.saveToTemporaryFileAsync('jpg', 92);
+      return { uri: fileUri(path), width: image.width, height: image.height };
+    } catch {
+      return null;
+    }
+  };
 
   const take = async () => {
     setTaking(true);
     setError(null);
     chrome.current?.flash();
     try {
+      // Instant: grab the frame already on screen (a real capture waits for MIUI's focus/exposure, seconds on the Redmi).
+      // shortcut: the frame is screen-sized (~1440 px long edge, not 2000); full detail needs "Usar cámara del teléfono".
+      const shot = await snapshot();
+      if (shot) {
+        onPhoto(shot);
+        return;
+      }
       const file = await photoOutput.capturePhotoToFile({ flashMode: 'off', enableShutterSound: false }, {});
       onPhoto({
         uri: fileUri(file.filePath),
@@ -130,6 +157,7 @@ export function PhotoCapture({ onPhoto, onBack, spaceId, busy, notice }: Props) 
       preview={
         pick ? (
           <Camera
+            ref={camera}
             style={StyleSheet.absoluteFill}
             device={pick.device}
             isActive={!systemOpen && !busy}
