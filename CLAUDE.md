@@ -345,6 +345,13 @@ Built in 5 slices. Do ONE slice at a time, then stop and wait for the user to sa
   when the device supports it ('balanced' otherwise). Before, 'quality' + the full
   sensor (108 MP on the Redmi) made each photo take seconds; the photo is shrunk to
   ≤ 2000 px right after anyway, so nothing visible is lost.
+  Snapshot shutter (2026-11-30, still slow on the Redmi after the above): the
+  shutter now saves the preview frame already on screen (`CameraRef.takeSnapshot()`
+  → nitro-image `saveToTemporaryFileAsync('jpg', 92)`), which is instant; a real
+  CameraX capture waits for MIUI's focus/exposure. Trade-off: the frame is screen
+  sized (~1440 px long edge on a 1080-wide phone, with the letterbox bars), not
+  2000 px; "Usar cámara del teléfono" gives full detail. If the snapshot fails, the
+  real capture above is used.
   Silent: `enableShutterSound: false` on every Android capture (user request
   2026-11-22). VisionCamera ORs it with `CameraInfo.mustPlayShutterSound()`, which
   Xiaomi/MIUI reports as true, so the click still played even in silent mode:
