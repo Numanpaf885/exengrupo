@@ -352,10 +352,13 @@ Built in 5 slices. Do ONE slice at a time, then stop and wait for the user to sa
   `postinstall` script) makes it honour `enableShutterSound` only. Re-create the patch
   if VisionCamera is upgraded. The app plays no other sounds. The phone's own camera
   app ("Usar cámara del teléfono") has its own sound setting.
-  The photo is compressed on the camera screen first ("Preparando la foto…", about
-  a second), then the camera closes and the upload continues in the background
-  (`startUpload`, rows show "Enviando y analizando…"). (Compressing after the camera
-  had closed stopped Android photos from being sent, 2026-11-22.)
+  After the shutter the photo file is only COPIED to our cache (`src/lib/photo/keep.ts`,
+  milliseconds; web: the blob URL as is), the camera closes at once, and shrinking +
+  upload run in the background (`startUpload` prepare → feed rows "Preparando…" then
+  "Enviando y analizando…"; the copy is deleted after). (2026-11-30: before, the
+  camera screen waited ~1–2 s for the shrink. Shrinking the camera's OWN file after
+  the camera had closed stopped Android photos from being sent, 2026-11-22: the copy
+  is what makes closing first safe.)
 - "Subir foto" (user request 2026-11-22): a round tinted button next to "Tomar foto"
   in the space footer (`RoundUploadButton`, same 64 px height; 40 px in the desktop
   toolbar) sends an existing photo for answers: `pickPhoto()` (gallery on Android,

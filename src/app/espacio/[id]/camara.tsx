@@ -4,12 +4,13 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { type CapturedPhoto, PhotoCapture } from '@/features/camera/PhotoCapture';
 import { startUpload } from '@/features/spaces/uploads';
 import { compressPhoto } from '@/lib/photo/compress';
+import { dropPhoto, keepPhoto } from '@/lib/photo/keep';
 
 /**
- * Full-screen camera inside a space. The photo is shrunk here first (long edge
- * ≤ 2000 px, JPEG, < 3 MB: about a second, "Preparando la foto…"), while the
- * camera's own file certainly still exists; then the upload continues in the
- * background and the feed shows its progress.
+ * Full-screen camera inside a space. After the shutter, the photo file is
+ * copied (milliseconds) and the camera closes at once; shrinking it (long edge
+ * ≤ 2000 px, JPEG, < 3 MB) and the upload continue in the background, and the
+ * feed shows "Preparando…" then "Enviando y analizando…".
  */
 export default function Camara() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,20 +28,29 @@ export default function Camara() {
     working.current = true;
     setBusy(true);
     setError(null);
+    let kept: string;
     try {
-      const ready = await compressPhoto(photo.uri, photo.width, photo.height);
-      startUpload(spaceId, async () => ready, token);
-      back();
+      kept = await keepPhoto(photo.uri);
     } catch (e) {
       // The detail helps tell what failed on a given phone.
       const detail = e instanceof Error && e.message ? ` (${e.message.slice(0, 120)})` : '';
       setError(`No se pudo preparar la foto. Prueba de nuevo.${detail}`);
       working.current = false;
       setBusy(false);
-    } finally {
-      // Web: free the full-size capture once the small JPEG exists.
-      if (photo.uri.startsWith('blob:')) URL.revokeObjectURL(photo.uri);
+      return;
     }
+    startUpload(
+      spaceId,
+      async () => {
+        try {
+          return await compressPhoto(kept, photo.width, photo.height);
+        } finally {
+          dropPhoto(kept);
+        }
+      },
+      token,
+    );
+    back();
   };
 
   return (
